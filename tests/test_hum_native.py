@@ -55,7 +55,7 @@ class HumNodeTests(unittest.TestCase):
         self.node = self.srv.hum
 
     def tearDown(self):
-        self.srv.sock.close()
+        self.srv.close()
         self.tmp.cleanup()
 
     def env(self, tool, register, args=None, **kw):
@@ -66,7 +66,7 @@ class HumNodeTests(unittest.TestCase):
         reply = self.node.receive(
             self.env("terminal.status", ".kun", base=9), peer="127.0.0.1")
         self.assertTrue(reply["ok"])
-        self.assertEqual(reply["result"]["version"], "0.2.0")
+        self.assertEqual(reply["result"]["version"], "0.3.0")
         # Numbers come back expressed in the envelope's base (9).
         self.assertEqual(reply["result"]["sessions"],
                          {"base": 9, "digits": "0"})
@@ -212,7 +212,7 @@ class HumHttpTests(unittest.TestCase):
                 self.assertTrue(payload["ok"])
                 self.assertEqual(payload["base"], 16)
             finally:
-                srv.sock.close()
+                srv.close()
 
 
 if __name__ == "__main__":

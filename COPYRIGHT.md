@@ -4,8 +4,7 @@
 (Autonomous Network for Technological Emergence).
 
 Open source under MIT License (see LICENSE). Media © Zachary Scott Nelson
-unless a file states otherwise. The closed/private trading engine is not
-part of this project and is not licensed here.
+unless a file states otherwise.
 
 Every novel build ships with a © notice/license file and a timestamp +
 SHA-256 provenance ledger (PROVENANCE.md).

@@ -25,21 +25,36 @@
   #foot .slogan{color:var(--ante-purple-soft)}
   input,button{background:#1d1d2e;color:#e6e6f0;border:1px solid #3a3a55;border-radius:4px;padding:.3rem .5rem;font-family:monospace}
   button{border-color:var(--ante-purple)}
+  #pending-prompt{display:none;gap:.5rem;align-items:center;padding:.4rem .6rem;background:#241a3d;border-bottom:2px solid var(--hazel);font-size:.9em}
+  #pending-prompt.show{display:flex}
+  #pending-prompt b{color:var(--hazel)}
 </style>
 </head>
 <body>
 <div id="bar">
   <div id="brand"><b>ANTE Terminal</b><small>an O.G. Interwebs production</small></div>
   <span id="hum-badge">.hum native</span>
-  <input id="token" type="password" placeholder="token" autocomplete="current-password">
+  <input id="token" type="password" placeholder="token or grant" autocomplete="current-password">
   <button id="connect">Connect</button>
+  <button id="request-access" title="No token: ask the owner to approve this login">Request access</button>
+  <span id="owner-controls" hidden>
+    <button id="oc-list" title="List sessions + pending logins (owner only)">Sessions</button>
+    <button id="oc-grant" title="Mint a single-use 5-minute grant for another device (owner only)">Mint grant</button>
+    <button id="oc-revoke" title="Close all subordinate sessions (owner only)">Kick all</button>
+    <button id="oc-rotate" title="Rotate token; old token dies immediately (owner only)">Rotate token</button>
+  </span>
   <span id="status">disconnected</span>
+</div>
+<div id="pending-prompt">
+  <span>Login request <b id="pp-id"></b> from <b id="pp-ip"></b> — approve only if you recognize it.</span>
+  <button id="pp-approve">Approve</button>
+  <button id="pp-deny">Deny</button>
 </div>
 <div id="term"></div>
 <div id="foot">
   <span class="slogan">By us, for us</span>
   <span>build · evolve · collaborate · protect · uplift · repeat</span>
-  <span>ANTE Terminal v0.2.0</span>
+  <span>ANTE Terminal v0.3.0</span>
   <span>© 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE — MIT</span>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
@@ -61,25 +76,63 @@ function sendResize(){
 }
 window.addEventListener('resize', () => { fit.fit(); sendResize(); });
 
-document.getElementById('connect').onclick = () => {
-  const token = document.getElementById('token').value;
-  if (!token) { status.textContent = 'enter token first'; return; }
+function connect(firstMessage) {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws');
   ws.binaryType = 'arraybuffer';
   status.textContent = 'connecting…';
-  ws.onopen = () => ws.send(JSON.stringify({type:'auth', token}));
+  ws.onopen = () => ws.send(JSON.stringify(firstMessage));
   ws.onmessage = (ev) => {
     if (typeof ev.data === 'string') {
       try {
         const msg = JSON.parse(ev.data);
-        if (msg.type === 'auth') {
+        if (msg.type === 'pending') {
+          status.textContent = 'waiting for owner approval… request ' +
+            msg.request_id;
+        } else if (msg.type === 'pending_login') {
+          // Owner seat: someone is asking. Show who before deciding.
+          document.getElementById('pp-id').textContent = msg.request_id;
+          document.getElementById('pp-ip').textContent = msg.ip;
+          document.getElementById('pending-prompt').className = 'show';
+          pendingRequestId = msg.request_id;
+        } else if (msg.type === 'auth') {
           authed = !!msg.ok;
-          status.textContent = authed ? 'connected' : 'auth failed';
+          status.textContent = authed
+            ? 'connected · ' + msg.role + ' · generation ' + msg.generation
+            : (msg.error === 'owner_session_active'
+               ? 'refused: owner session active'
+               : msg.error === 'login_denied' ? 'login denied by owner'
+               : msg.error === 'login_timeout'
+                 ? 'login request timed out (no approval)'
+                 : 'auth failed (token may have rotated — ' +
+                   'use Request access or read the token file)');
           status.className = authed ? 'connected' : '';
           document.getElementById('token').value = '';
+          document.getElementById('owner-controls').hidden =
+            !(authed && msg.role === 'owner');
           if (authed) { sendResize(); term.focus(); }
           else ws.close();
+        } else if (msg.type === 'owner') {
+          if (msg.sessions) {
+            term.write('\r\n[sessions] ' + msg.sessions.map(s =>
+              'gen ' + s.generation + ' ' + s.role + ' ' + s.session_id +
+              ' idle ' + s.idle_s + 's expires ' + s.expires_in_s + 's'
+            ).join(' | ') + '\r\n');
+            if (msg.pending && msg.pending.length) {
+              term.write('[pending logins] ' + msg.pending.map(p =>
+                p.request_id + ' from ' + p.ip +
+                ' expires ' + p.expires_in_s + 's').join(' | ') + '\r\n');
+            }
+          } else if (msg.grant) {
+            prompt('Single-use grant (expires in ' + msg.expires_in_s +
+                   's). Paste it as the token on the other device:',
+                   msg.grant);
+          } else if (msg.rotated) {
+            term.write('\r\n[token rotated] old token is dead. New token ' +
+              'is in the token file on the server; save it from there.\r\n');
+          } else {
+            term.write('\r\n[owner] ' + JSON.stringify(msg) + '\r\n');
+          }
         }
       } catch (e) { /* ignore */ }
     } else {
@@ -88,6 +141,15 @@ document.getElementById('connect').onclick = () => {
   };
   ws.onclose = () => { authed = false; status.className = ''; status.textContent = 'disconnected (no auto-reconnect yet)'; };
   ws.onerror = () => { status.textContent = 'connection error'; };
+}
+let pendingRequestId = null;
+document.getElementById('connect').onclick = () => {
+  const token = document.getElementById('token').value;
+  if (!token) { status.textContent = 'enter token/grant, or Request access'; return; }
+  connect({type:'auth', token});
+};
+document.getElementById('request-access').onclick = () => {
+  connect({type:'request_access'});
 };
 document.getElementById('token').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') document.getElementById('connect').click();
@@ -96,6 +158,26 @@ document.getElementById('token').addEventListener('keydown', (e) => {
 // so click-drag selects text for copy instead of trapping the session
 // (the tmux copy-mode trap this replaces). Escape is sent as ESC.
 term.onData((data) => { if (ws && authed) ws.send(enc.encode(data)); });
+function ownerAction(action, extra) {
+  if (ws && authed) ws.send(JSON.stringify({type:'owner', action, ...extra}));
+}
+document.getElementById('oc-list').onclick = () => ownerAction('list');
+document.getElementById('oc-grant').onclick = () => ownerAction('grant');
+function decidePending(action) {
+  if (!pendingRequestId) return;
+  ownerAction(action, {request_id: pendingRequestId});
+  document.getElementById('pending-prompt').className = '';
+  pendingRequestId = null;
+}
+document.getElementById('pp-approve').onclick = () => decidePending('approve_login');
+document.getElementById('pp-deny').onclick = () => decidePending('deny_login');
+document.getElementById('oc-revoke').onclick = () => {
+  if (confirm('Close all subordinate sessions?')) ownerAction('revoke_all');
+};
+document.getElementById('oc-rotate').onclick = () => {
+  if (confirm('Rotate the token? The old token dies immediately and ' +
+              'all subordinate sessions close.')) ownerAction('rotate');
+};
 </script>
 </body>
 </html>

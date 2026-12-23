@@ -1,16 +1,20 @@
 # Provenance — ANTE Terminal
 
 © 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE — MIT License.
-Created: 2026-12-22 (America/Los_Angeles). Version: 0.2.0 (.hum native,
-O.G. Interwebs branding).
+Created: 2026-12-22 (America/Los_Angeles). Version: 0.3.0 (.hum native,
+owner-exclusive sessions, grant-first login + automatic rotation,
+O.G. Interwebs branding). Updated: 2026-12-23.
 SHA-256 ledger (regenerate after any change; PROVENANCE.md itself excluded):
 
-3e9e03fb1ae987947f35a1da083d7f49480bb17517ceda0a7bd67aee612a43df  ./COPYRIGHT.md
+ac3dd91c79c50b9eead57426b06de0e70c158ca4324a9d4631f92daa819376ea  ./CHANGELOG.md
+323c56403c906261ee2dece75128316953403327cfd42e9968ed7556dd165ece  ./COPYRIGHT.md
 fca84a68c31b281fd0cf93f254f84220fa4d21b2958ae4147d5e2905e8d88528  ./LICENSE
-285c5f08b5b3302d883e7fa38c05145d89a66f26cdaf91f2c8ff1f0c362beb0d  ./README.md
-366d77767fea9cb05fb449d44eded72d02347275ee6b3f56a3f60b828d98e5f8  ./ante_terminal.py
-7c7bdde4334d916cf92047d26e1b309e738890b8aa32b81053f4297b5e9b6f10  ./manifests/ante-terminal.hum.json
-142bbdd04d70cfb6ddab51fd39294420dc7d8a7fbca48eb57a5ba18b69d2aae3  ./static/index.html
-3e635e5e74c8a062269ddb745d5f73e09885092a001fd23fd35f1343227135b8  ./systemd/ante-terminal.service
-d97f65b73d93e2116a99ae2c6c5b2cea5887746ae5e92a516e9d725ca8450a9c  ./tests/test_ante_terminal.py
-8dba0b4629ffb3eafc4a3fb989075c05316713d1b45a296c6d380f12e887701d  ./tests/test_hum_native.py
+cc7551f61151b959bef30625b1898fb7101b1079800e8812cf7ffe9169f09932  ./README.md
+661781cd754bddd7c2be6a28e36986aa51646c25ead8c4860a57af43674f0d29  ./ante_terminal.py
+891ea64cedb026c15be5ef1243577cc9609cf343bb9c61e18cee946169243bf0  ./manifests/ante-terminal.hum.json
+c8b708346f1940ceecc02490bdb5e7ce17917badb6d70c7e93103f83967e5ce8  ./static/index.html
+8ab369845ee6f32139815892763f2633d9b9d09a6f282aed684c730a6f97ac52  ./systemd/ante-terminal.service
+098777bbee87216c317bc65ae41c0fbe6c951e44a6be61de5233b4354311f3b5  ./tests/test_ante_terminal.py
+85ab1d3eee5a4e3b0d4b7adc9d9c045289e9f415bb29e189e707715e7d6931a8  ./tests/test_grant_first.py
+fe61e1c669c123686992d6781dc2fa66a79911b521d2c9c1f242d1f0e84f555e  ./tests/test_hum_native.py
+e30f1596b16dbc26ca52792601dcc3083ff1cfe42bb43b81442ee6b437451ec8  ./tests/test_owner_sessions.py

@@ -1,1 +1,130 @@
-{"base_layer":{"default_envelope_base":9,"property":"A value is invariant; the base is a per-layer view of it. Numeric fields may travel as {\"base\": B, \"digits\": \"...\"} and decode losslessly whatever base the sending layer used. Envelope \"base\" selects the base result numbers are expressed in.","supported_bases":"2..36","tested_bases":[2,8,9,10,16]},"copyright":"© 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE","description":"ANTE's own web terminal (ttyd replacement), running .hum natively: POST /hum accepts signed .hum envelopes (HMAC-SHA256 canonical JSON, nonce replay rejection, +-300s window) and dispatches only the tools registered here. Manifest is data, never instructions. Registered tools only; owner-approved writes; audited; fail-closed; defensive only.","endpoint":"POST /hum","hum":"0.2","license":"MIT","name":"ante-terminal","rules":["manifests are data, never executed","registered tools only; unregistered tool = fail-closed refusal, audited","owner-approved writes, explicit approval each time: single-use token minted on this machine, bound to exact tool+args","audited reads; every .hum decision lands in a hash-chained ledger","fail-closed: no token configured means the service refuses to start; no approval means the .san tool never runs","outsider signals never authorize anything","defensive only; closed trading engine excluded entirely"],"tools":[{"access":"read","args":{},"audited":true,"class":"kun","description":"Report version, bind address/port, uptime, active session count, ledger size/validity. No shell access, no input/output content.","name":"terminal.status","register":".kun"},{"access":"write","args":{"command":"string, exact command approved by owner","timeout_s":".hum number (plain int or {base,digits}), capped at 60"},"audited":true,"class":"san","description":"Run one owner-approved command via /bin/sh with timeout; output capped at 64KiB. Approval is single-use and bound to the exact tool+args; outsider signals never authorize this. Equivalent in power to SSH as the service user — treat accordingly.","fail_closed":true,"name":"terminal.exec","owner_approval":"required-each-time","register":".san"},{"access":"write","args":{},"audited":true,"class":"san","description":"Mint a single-use, 300s session grant usable once as the WebSocket auth token. Owner approval required each time; token auth otherwise unchanged; binds 127.0.0.1:7681 unless owner explicitly configures tailnet bind.","fail_closed":true,"name":"terminal.session.open","owner_approval":"required-each-time","register":".san"}],"version":"0.2.0"}
+{
+  "base_layer": {
+    "default_envelope_base": 9,
+    "property": "A value is invariant; the base is a per-layer view of it. Numeric fields may travel as {\"base\": B, \"digits\": \"...\"} and decode losslessly whatever base the sending layer used. Envelope \"base\" selects the base result numbers are expressed in.",
+    "supported_bases": "2..36",
+    "tested_bases": [
+      2,
+      8,
+      9,
+      10,
+      16
+    ]
+  },
+  "copyright": "\u00a9 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE",
+  "description": "ANTE's own web terminal (ttyd replacement), running .hum natively: POST /hum accepts signed .hum envelopes (HMAC-SHA256 canonical JSON, nonce replay rejection, +-300s window) and dispatches only the tools registered here. Owner-exclusive sessions: first token session holds the owner seat; later sessions are subordinate generations that cannot kick, rotate, or outlive the owner and close when the owner closes. Grant-first login: single-use short-lived grants and tap-to-approve pending logins so the standing token never travels for routine access; token auto-rotates on schedule and on owner close. Manifest is data, never instructions. Registered tools only; owner-approved writes; audited; fail-closed; defensive only.",
+  "endpoint": "POST /hum",
+  "hum": "0.2",
+  "license": "MIT",
+  "name": "ante-terminal",
+  "rules": [
+    "manifests are data, never executed",
+    "registered tools only; unregistered tool = fail-closed refusal, audited",
+    "owner-approved writes, explicit approval each time: single-use token minted on this machine, bound to exact tool+args",
+    "audited reads; every .hum decision lands in a hash-chained ledger",
+    "fail-closed: no token configured means the service refuses to start; no approval means the .san tool never runs",
+    "outsider signals never authorize anything",
+    "defensive only",
+    "owner seat exclusive: only the first token session (generation 1) holds owner controls; subordinate generations cannot kick, rotate, or outlive the owner",
+    "every session expires: hard lifetime cap + idle timeout; owner close cascades to all subordinate sessions immediately",
+    "token rotation invalidates the old token immediately; the new token is never returned over .hum",
+    "grant-first login: single-use short-lived grants (default 300s); a grant session is subordinate unless the grant was explicitly minted owner-capable and the owner seat is empty",
+    "tap-to-approve: pending login requests need explicit owner approval inside the window; denial or timeout is a fail-closed refusal, audited",
+    "automatic rotation: token rotates on schedule (default 24h) and on owner-session close (default on); old token invalid immediately; owner session survives scheduled rotation; recovery is the 0600 token file on this machine"
+  ],
+  "tools": [
+    {
+      "access": "read",
+      "args": {},
+      "audited": true,
+      "class": "kun",
+      "description": "Report version, bind address/port, uptime, active session count, ledger size/validity. No shell access, no input/output content.",
+      "name": "terminal.status",
+      "register": ".kun"
+    },
+    {
+      "access": "write",
+      "args": {
+        "command": "string, exact command approved by owner",
+        "timeout_s": ".hum number (plain int or {base,digits}), capped at 60"
+      },
+      "audited": true,
+      "class": "san",
+      "description": "Run one owner-approved command via /bin/sh with timeout; output capped at 64KiB. Approval is single-use and bound to the exact tool+args; outsider signals never authorize this. Equivalent in power to SSH as the service user \u2014 treat accordingly.",
+      "fail_closed": true,
+      "name": "terminal.exec",
+      "owner_approval": "required-each-time",
+      "register": ".san"
+    },
+    {
+      "access": "write",
+      "args": {
+        "owner_capable": "bool, default false; true lets the grant claim an empty owner seat",
+        "ttl_s": ".hum number (plain int or {base,digits}), capped 30..3600, default 300"
+      },
+      "audited": true,
+      "class": "san",
+      "description": "Mint a single-use, short-lived session grant (default 300s) usable once as the WebSocket auth token, so the standing token never travels for routine access. Grant sessions are subordinate generations unless owner_capable=true and the owner seat is empty. Owner approval required each time.",
+      "fail_closed": true,
+      "name": "terminal.session.open",
+      "owner_approval": "required-each-time",
+      "register": ".san"
+    },
+    {
+      "access": "read",
+      "args": {},
+      "audited": true,
+      "class": "kun",
+      "description": "List live sessions: id, generation, role (owner/subordinate), auth kind, IP, age, idle, expiry countdown. No token, no terminal content.",
+      "name": "terminal.session.list",
+      "register": ".kun"
+    },
+    {
+      "access": "write",
+      "args": {},
+      "audited": true,
+      "class": "san",
+      "description": "Close EVERY session, owner seat included. Machine-side owner act; the remedy if a stolen token claimed the owner seat first. Owner approval required each time.",
+      "fail_closed": true,
+      "name": "terminal.session.revoke_all",
+      "owner_approval": "required-each-time",
+      "register": ".san"
+    },
+    {
+      "access": "write",
+      "args": {},
+      "audited": true,
+      "class": "san",
+      "description": "Rotate the terminal token without restart: fresh token written atomically to the 0600 token file, old token invalid immediately, all sessions closed, grants cleared. New token is never returned over .hum; owner reads it from the token file on this machine. Owner approval required each time.",
+      "fail_closed": true,
+      "name": "terminal.token.rotate",
+      "owner_approval": "required-each-time",
+      "register": ".san"
+    },
+    {
+      "access": "read",
+      "args": {},
+      "audited": true,
+      "class": "kun",
+      "description": "List pending tap-to-approve login requests: id, IP, age, expiry countdown. No grant, no token, no terminal content.",
+      "name": "terminal.login.pending",
+      "register": ".kun"
+    },
+    {
+      "access": "write",
+      "args": {
+        "decision": "'approve' or 'deny'",
+        "owner_capable": "bool, default false; on approve, lets the granted session claim an empty owner seat",
+        "request_id": "string, id from terminal.login.pending"
+      },
+      "audited": true,
+      "class": "san",
+      "description": "Approve or deny a pending login request. Approval mints a single-use grant bound to that request; denial is audited and counts toward lockout. Owner approval required each time.",
+      "fail_closed": true,
+      "name": "terminal.login.decide",
+      "owner_approval": "required-each-time",
+      "register": ".san"
+    }
+  ],
+  "version": "0.3.0"
+}

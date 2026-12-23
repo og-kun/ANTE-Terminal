@@ -160,7 +160,7 @@ class ServerTests(unittest.TestCase):
             out += chunk
         self.assertIn(b"ws-roundtrip-ok", out)
         good.close()
-        srv.sock.close()
+        srv.close()
 
 
 if __name__ == "__main__":

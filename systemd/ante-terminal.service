@@ -11,6 +11,15 @@ WorkingDirectory=%h/ante-terminal
 Environment=ANTE_TERMINAL_HOST=127.0.0.1
 Environment=ANTE_TERMINAL_PORT=7681
 Environment=ANTE_TERMINAL_AUDIT_LOG=%h/.local/state/ante-terminal/audit.log
+# Owner-exclusive sessions (v0.3.0) — defaults shown, uncomment to change:
+#Environment=ANTE_TERMINAL_SESSION_MAX_S=43200
+#Environment=ANTE_TERMINAL_SESSION_IDLE_S=7200
+#Environment=ANTE_TERMINAL_SUBORDINATE_SESSIONS=subordinate
+# Grant-first login + automatic rotation (v0.3.0) — defaults shown:
+#Environment=ANTE_TERMINAL_GRANT_TTL_S=300
+#Environment=ANTE_TERMINAL_PENDING_LOGIN_TTL_S=120
+#Environment=ANTE_TERMINAL_ROTATE_INTERVAL_S=86400
+#Environment=ANTE_TERMINAL_ROTATE_ON_OWNER_CLOSE=1
 Restart=on-failure
 RestartSec=3
 # Hardening (shell still runs as you — this limits blast radius, not power)
