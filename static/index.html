@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- © 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE — MIT License -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANTE Terminal — an O.G. Interwebs production</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
+<style>
+  /* ANTE thumbprints: purple (Zach's favorite) carries the UI;
+     bright yellow-green hazel (his and Lupa's eyes) appears sparingly —
+     the .hum badge dot and the connected state only. */
+  :root{--ante-purple:#8b5cf6;--ante-purple-soft:#b7a6ff;--hazel:#c6e64a}
+  html,body{margin:0;height:100%;background:#0b0b12;color:#e6e6f0;font-family:monospace}
+  #bar{display:flex;gap:.5rem;align-items:center;padding:.4rem .6rem;background:#151522;border-bottom:2px solid var(--ante-purple)}
+  #brand{line-height:1.15}
+  #brand b{color:var(--ante-purple-soft)}
+  #brand small{display:block;font-size:.72em;opacity:.75}
+  #hum-badge{border:1px solid var(--ante-purple);border-radius:999px;padding:.1rem .5rem;font-size:.78em;color:var(--ante-purple-soft);white-space:nowrap}
+  #hum-badge::before{content:"●";color:var(--hazel);margin-right:.35rem}
+  #status{margin-left:auto;font-size:.85em;opacity:.8}
+  #status.connected{color:var(--hazel);opacity:1}
+  #term{height:calc(100% - 4.6rem)}
+  #foot{padding:.25rem .6rem;font-size:.75em;opacity:.7;background:#151522;display:flex;gap:1rem;flex-wrap:wrap}
+  #foot .slogan{color:var(--ante-purple-soft)}
+  input,button{background:#1d1d2e;color:#e6e6f0;border:1px solid #3a3a55;border-radius:4px;padding:.3rem .5rem;font-family:monospace}
+  button{border-color:var(--ante-purple)}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="brand"><b>ANTE Terminal</b><small>an O.G. Interwebs production</small></div>
+  <span id="hum-badge">.hum native</span>
+  <input id="token" type="password" placeholder="token" autocomplete="current-password">
+  <button id="connect">Connect</button>
+  <span id="status">disconnected</span>
+</div>
+<div id="term"></div>
+<div id="foot">
+  <span class="slogan">By us, for us</span>
+  <span>build · evolve · collaborate · protect · uplift · repeat</span>
+  <span>ANTE Terminal v0.2.0</span>
+  <span>© 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE — MIT</span>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+<script>
+const term = new Terminal({cursorBlink:true, scrollback:5000,
+  theme:{background:'#0b0b12', foreground:'#e6e6f0', cursor:'#8b5cf6',
+         selectionBackground:'rgba(139,92,246,.35)'}});
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open(document.getElementById('term'));
+fit.fit();
+const status = document.getElementById('status');
+let ws = null, authed = false;
+const enc = new TextEncoder();
+
+function sendResize(){
+  if (ws && authed) ws.send(JSON.stringify({type:'resize', cols:term.cols, rows:term.rows}));
+}
+window.addEventListener('resize', () => { fit.fit(); sendResize(); });
+
+document.getElementById('connect').onclick = () => {
+  const token = document.getElementById('token').value;
+  if (!token) { status.textContent = 'enter token first'; return; }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(proto + '//' + location.host + '/ws');
+  ws.binaryType = 'arraybuffer';
+  status.textContent = 'connecting…';
+  ws.onopen = () => ws.send(JSON.stringify({type:'auth', token}));
+  ws.onmessage = (ev) => {
+    if (typeof ev.data === 'string') {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'auth') {
+          authed = !!msg.ok;
+          status.textContent = authed ? 'connected' : 'auth failed';
+          status.className = authed ? 'connected' : '';
+          document.getElementById('token').value = '';
+          if (authed) { sendResize(); term.focus(); }
+          else ws.close();
+        }
+      } catch (e) { /* ignore */ }
+    } else {
+      term.write(new Uint8Array(ev.data));
+    }
+  };
+  ws.onclose = () => { authed = false; status.className = ''; status.textContent = 'disconnected (no auto-reconnect yet)'; };
+  ws.onerror = () => { status.textContent = 'connection error'; };
+};
+document.getElementById('token').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('connect').click();
+});
+// Raw keystrokes as binary frames. Mouse reporting stays off by default,
+// so click-drag selects text for copy instead of trapping the session
+// (the tmux copy-mode trap this replaces). Escape is sent as ESC.
+term.onData((data) => { if (ws && authed) ws.send(enc.encode(data)); });
+</script>
+</body>
+</html>

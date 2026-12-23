@@ -1,0 +1,26 @@
+# © 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE — MIT License
+# systemd USER unit: survives logout/reboot (with linger), unlike tmux.
+[Unit]
+Description=ANTE Terminal (web terminal, ttyd replacement)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/ante-terminal/ante_terminal.py
+WorkingDirectory=%h/ante-terminal
+Environment=ANTE_TERMINAL_HOST=127.0.0.1
+Environment=ANTE_TERMINAL_PORT=7681
+Environment=ANTE_TERMINAL_AUDIT_LOG=%h/.local/state/ante-terminal/audit.log
+Restart=on-failure
+RestartSec=3
+# Hardening (shell still runs as you — this limits blast radius, not power)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=%h
+ProtectHome=read-only
+# NOTE: ProtectHome=read-only + ReadWritePaths=%h = home writable, system not.
+# Remove ReadWritePaths if you want a read-only-home shell.
+
+[Install]
+WantedBy=default.target
