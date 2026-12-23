@@ -5,13 +5,12 @@
 © 2026 Zachary Scott Nelson (O.G. Interwebs) / ANTE — MIT License (see LICENSE).
 Version 0.2.0 — `.hum` native.
 
-Our own web terminal, built 2026-12-22 after ttyd died in tmux
-(connection refused at 127.0.0.1:7681). Drop-in replacement: same port,
-same workflow — Zach opens the tab on the Fedora, shares it, Sora drives it.
+A web terminal built 2026-12-22 as a drop-in ttyd replacement: same
+port, same workflow — open the tab, share it, drive the shell.
 Stdlib-only Python: no pip, no npm, nothing to install but the files.
 xterm.js loads from CDN for now (offline vendoring is a follow-up, below).
-Purple carries the UI (Zach's favorite); bright yellow-green hazel —
-his and Lupa's eyes — marks the `.hum` badge and the connected state.
+Purple carries the UI; bright yellow-green hazel marks the `.hum`
+badge and the connected state.
 
 ## Security — read this first
 
@@ -31,9 +30,9 @@ user running it. Treat the token like an SSH key.
 - Plain HTTP on loopback/tailnet. If it ever leaves the tailnet, it needs
   TLS in front of it first. Do not port-forward this.
 
-## Install (Fedora, ~3 commands, one at a time)
+## Install (Linux with systemd, ~3 commands)
 
-Copy this directory to `~/ante-terminal` on the Fedora, then:
+Copy this directory to `~/ante-terminal`, then:
 
 1. Create the token file (generates a random token, mode 0600, prints
    nothing — read it back only when you need to type it in the browser):
@@ -49,7 +48,7 @@ Copy this directory to `~/ante-terminal` on the Fedora, then:
 
    `systemctl --user enable --now ante-terminal && systemctl --user status ante-terminal`
 
-Then open `http://127.0.0.1:7681/` in the Fedora browser, paste the token
+Then open `http://127.0.0.1:7681/` in your browser, paste the token
 from `~/.config/ante-terminal/token`, Connect. Share the tab as usual.
 
 Manual run without systemd (testing only):
